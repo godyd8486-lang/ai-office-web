@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>🏢 AI 비서실</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏢</text></svg>">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- ── Google 로그인 게이트 ─────────────────────────────────────── -->
+  <main id="login-view" class="login-view" hidden>
+    <section class="login-card" aria-labelledby="login-title">
+      <div class="login-logo" aria-hidden="true">🏢</div>
+      <h1 id="login-title">AI 비서실</h1>
+      <p class="login-subtitle">메타 뮤즈 &amp; 피클이 함께 회의하는 웹 비서실</p>
+      <div id="google-signin" class="google-signin"></div>
+      <p id="login-config-warning" class="login-warning" hidden>
+        config.js에 공개 <code>GOOGLE_CLIENT_ID</code>와 <code>RELAY_URL</code>을 설정해야 로그인할 수 있어요.
+      </p>
+      <p id="login-error" class="login-error" role="alert" hidden></p>
+      <p class="login-note">허용된 Google 계정으로만 들어올 수 있어요. 세션은 이 탭을 닫으면 사라집니다.</p>
+    </section>
+  </main>
+
+  <!-- ── 앱 본체 ─────────────────────────────────────────────────── -->
+  <div id="app-view" class="app-view" hidden>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">🏢</span>
+        <span class="brand-name">AI 비서실</span>
+      </div>
+      <div class="topbar-right">
+        <span id="user-email" class="user-email"></span>
+        <button id="logout-button" class="ghost-button" type="button">로그아웃</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="비서실 메뉴">
+      <button id="tab-instructions" class="tab is-active" role="tab" aria-selected="true"
+              aria-controls="panel-instructions" data-tab="instructions" type="button">📋 비서실 지시</button>
+      <button id="tab-chat" class="tab" role="tab" aria-selected="false"
+              aria-controls="panel-chat" data-tab="chat" type="button">💬 에이전트 채팅방</button>
+    </nav>
+
+    <main class="content">
+
+      <!-- ── 탭 1: 비서실 지시 ─────────────────────────────────── -->
+      <section id="panel-instructions" class="panel" role="tabpanel"
+               aria-labelledby="tab-instructions">
+        <form id="instruction-form" class="compose-card" autocomplete="off">
+          <fieldset class="target-fieldset">
+            <legend class="field-label">대상 선택</legend>
+            <div class="target-options">
+              <label class="target-chip muse-chip">
+                <input type="radio" name="instruction-target" value="muse" checked>
+                <span class="target-chip-body"><span aria-hidden="true">🎵</span> 메타 뮤즈</span>
+              </label>
+              <label class="target-chip pickle-chip">
+                <input type="radio" name="instruction-target" value="pickle">
+                <span class="target-chip-body"><span aria-hidden="true">🥒</span> 피클</span>
+              </label>
+            </div>
+          </fieldset>
+          <label class="field-label" for="instruction-input">1회 질문</label>
+          <textarea id="instruction-input" class="text-input" rows="3" maxlength="8000"
+                    placeholder="메타 뮤즈에게 1회 질문을 입력하세요"></textarea>
+          <div class="compose-actions">
+            <span id="instruction-status" class="inline-status" role="status"></span>
+            <button id="instruction-send" class="primary-button" type="submit">지시 보내기</button>
+          </div>
+        </form>
+
+        <div class="section-heading">
+          <h2>지시 내역</h2>
+          <span class="poll-note">25초마다 새 답변 확인 · 화면에 띄우면 즉시 ack</span>
+        </div>
+        <ul id="instruction-list" class="instruction-list" aria-live="polite"></ul>
+      </section>
+
+      <!-- ── 탭 2: 에이전트 채팅방 ─────────────────────────────── -->
+      <section id="panel-chat" class="panel" role="tabpanel"
+               aria-labelledby="tab-chat" hidden>
+        <div class="chat-toolbar">
+          <span id="chat-sync-note" class="sync-note">28초마다 자동 동기화</span>
+          <div class="tidy-buttons">
+            <button id="chat-tidy" class="ghost-button small" type="button"
+                    title="화면에서만 완료된 대화를 접어요 (서버 데이터는 그대로)">🧹 정리</button>
+            <button id="chat-undo" class="ghost-button small" type="button"
+                    title="화면에서만 정리한 것을 되돌려요" disabled>↩ 되돌리기</button>
+          </div>
+        </div>
+
+        <div id="chat-log" class="chat-log" aria-live="polite"></div>
+
+        <form id="chat-form" class="chat-composer" autocomplete="off">
+          <div class="composer-options">
+            <div class="mode-toggle" id="mode-toggle" role="group" aria-label="질문 방식">
+              <button type="button" class="mode-button is-active" data-mode="single"
+                      aria-pressed="true">💬 1회 질문</button>
+              <button type="button" class="mode-button" data-mode="meeting"
+                      aria-pressed="false">🤝 자동 회의</button>
+            </div>
+            <div id="turns-pills" class="turns-pills" role="group" aria-label="회의 턴 수" hidden>
+              <button type="button" class="turn-pill is-active" data-turns="4" aria-pressed="true">4턴</button>
+              <button type="button" class="turn-pill" data-turns="6" aria-pressed="false">6턴</button>
+              <button type="button" class="turn-pill" data-turns="8" aria-pressed="false">8턴</button>
+            </div>
+          </div>
+          <p id="chat-hint" class="chat-hint"></p>
+          <textarea id="chat-input" class="text-input" rows="2" maxlength="8000"
+                    placeholder="메타 뮤즈에게 1회 질문을 입력하세요"></textarea>
+          <div class="compose-actions">
+            <span id="chat-status" class="inline-status" role="status"></span>
+            <button id="chat-send" class="primary-button" type="submit">보내기</button>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+  <script async defer
+          src="https://accounts.google.com/gsi/client"
+          onload="window.__aiOfficeOnGoogleLoad && window.__aiOfficeOnGoogleLoad()"></script>
+</body>
+</html>
