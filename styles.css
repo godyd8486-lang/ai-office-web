@@ -205,6 +205,7 @@ button:disabled { cursor: default; opacity: 0.45; }
 }
 .target-chip.muse-chip .target-chip-body { background: #f7f4ff; }
 .target-chip.pickle-chip .target-chip-body { background: #f1fbf6; }
+.target-chip.gemini-chip .target-chip-body { background: #eaf3ff; }
 .target-chip input:checked + .target-chip-body { border-color: var(--line-strong); color: var(--ink); box-shadow: 0 0 0 1.5px var(--line-strong) inset; }
 .target-chip input:focus-visible + .target-chip-body { outline: 2.5px solid #3b5bdb; outline-offset: 2px; }
 
@@ -292,6 +293,7 @@ button:disabled { cursor: default; opacity: 0.45; }
 }
 .target-badge.muse { background: var(--lav); color: var(--lav-ink); border: 1px solid var(--lav-line); }
 .target-badge.pickle { background: var(--mint); color: var(--mint-ink); border: 1px solid var(--mint-line); }
+.target-badge.gemini { background: #e3eeff; color: #123a6b; border: 1px solid #b9d2f5; }
 .state-badge {
   font-size: 11px;
   font-weight: 800;
@@ -367,6 +369,7 @@ button:disabled { cursor: default; opacity: 0.45; }
 .msg-row.me .avatar { background: var(--yellow); }
 .msg-row.pickle .avatar { background: #bfefd9; }
 .msg-row.muse .avatar { background: #dcd2ff; }
+.msg-row.gemini .avatar { background: #cfe2ff; }
 
 .msg-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; max-width: 80%; }
 .msg-row.right .msg-main { align-items: flex-end; }
@@ -376,6 +379,7 @@ button:disabled { cursor: default; opacity: 0.45; }
 .msg-row.me .msg-name { color: #6e5600; }
 .msg-row.pickle .msg-name { color: var(--mint-ink); }
 .msg-row.muse .msg-name { color: var(--lav-ink); }
+.msg-row.gemini .msg-name { color: #123a6b; }
 
 .bubble {
   padding: 8px 12px;
@@ -405,6 +409,28 @@ button:disabled { cursor: default; opacity: 0.45; }
   border: 1.5px solid var(--lav-line);
   border-radius: 4px 16px 16px 16px;
 }
+.msg-row.gemini .bubble {
+  background: #eaf3ff;
+  color: #10294a;
+  border: 1.5px solid #b9d2f5;
+  border-radius: 4px 16px 16px 16px;
+}
+
+.gemini-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #123a6b;
+  background: #eaf3ff;
+  border: 1.5px solid #b9d2f5;
+  border-radius: 999px;
+  padding: 4px 10px;
+  cursor: pointer;
+  user-select: none;
+}
+.gemini-toggle input { accent-color: #2f6fd0; margin: 0; }
 
 .turn-badge {
   font-size: 10px;

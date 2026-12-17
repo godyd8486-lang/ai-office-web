@@ -62,6 +62,10 @@
                 <input type="radio" name="instruction-target" value="pickle">
                 <span class="target-chip-body"><span aria-hidden="true">🥒</span> 피클</span>
               </label>
+              <label class="target-chip gemini-chip">
+                <input type="radio" name="instruction-target" value="gemini">
+                <span class="target-chip-body"><span aria-hidden="true">🎧</span> 제미나이</span>
+              </label>
             </div>
           </fieldset>
           <label class="field-label" for="instruction-input">1회 질문</label>
@@ -108,6 +112,10 @@
               <button type="button" class="turn-pill" data-turns="6" aria-pressed="false">6턴</button>
               <button type="button" class="turn-pill" data-turns="8" aria-pressed="false">8턴</button>
             </div>
+            <label class="gemini-toggle" id="gemini-toggle">
+              <input type="checkbox" id="gemini-join">
+              <span>🎧 제미나이 참여</span>
+            </label>
           </div>
           <p id="chat-hint" class="chat-hint"></p>
           <textarea id="chat-input" class="text-input" rows="2" maxlength="8000"

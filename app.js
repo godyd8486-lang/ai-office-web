@@ -6,13 +6,15 @@
   var SESSION_KEY = 'ai-office-session';
   var MODE_KEY = 'ai-office-chat-mode';
   var TURNS_KEY = 'ai-office-chat-turns';
+  var GEMINI_KEY = 'ai-office-gemini-join';
   var INSTRUCTION_POLL_MS = 25000; // 비서실 지시: 25초 폴링
   var CHAT_POLL_MS = 28000;        // 에이전트 채팅방: 28초마다 피드 동기화
 
   var AGENTS = {
     me: { key: 'me', name: '나', avatar: '🙂', side: 'right' },
     pickle: { key: 'pickle', name: '피클', avatar: '🥒', side: 'left' },
-    muse: { key: 'muse', name: '메타 뮤즈', avatar: '🎵', side: 'left' }
+    muse: { key: 'muse', name: '메타 뮤즈', avatar: '🎵', side: 'left' },
+    gemini: { key: 'gemini', name: '제미나이', avatar: '🎧', side: 'left' }
   };
 
   var state = {
@@ -25,6 +27,7 @@
     instructionTarget: 'muse',
     chatMode: 'single',
     chatTurns: 4,
+    geminiJoin: false,
     timers: { instructions: null, chat: null },
     googleInitialized: false,
     busy: { instruction: false, chat: false },
@@ -237,9 +240,18 @@
       savedMode = sessionStorage.getItem(MODE_KEY);
       var parsed = Number(sessionStorage.getItem(TURNS_KEY));
       if (parsed === 4 || parsed === 6 || parsed === 8) savedTurns = parsed;
+      state.geminiJoin = sessionStorage.getItem(GEMINI_KEY) === '1';
     } catch (error) { /* ignore */ }
     state.chatMode = savedMode === 'meeting' ? 'meeting' : 'single';
     state.chatTurns = savedTurns;
+    var joinBox = $('gemini-join');
+    if (joinBox) joinBox.checked = Boolean(state.geminiJoin);
+  }
+
+  function setGeminiJoin(on) {
+    state.geminiJoin = Boolean(on);
+    try { sessionStorage.setItem(GEMINI_KEY, state.geminiJoin ? '1' : '0'); } catch (error) { /* ignore */ }
+    applyChatModeUi();
   }
 
   function stopTimers() {
@@ -389,7 +401,9 @@
   }
 
   function agentForSource(source) {
-    return source === 'pickle' ? AGENTS.pickle : AGENTS.muse;
+    if (source === 'pickle') return AGENTS.pickle;
+    if (source === 'gemini') return AGENTS.gemini;
+    return AGENTS.muse;
   }
 
   function stripMeetingHeader(text) {
@@ -397,7 +411,15 @@
   }
 
   function targetLabel(source) {
-    return source === 'pickle' ? '🥒 피클' : '🎵 메타 뮤즈';
+    if (source === 'pickle') return '🥒 피클';
+    if (source === 'gemini') return '🎧 제미나이';
+    return '🎵 메타 뮤즈';
+  }
+
+  function targetBadgeClass(source) {
+    if (source === 'pickle') return 'pickle';
+    if (source === 'gemini') return 'gemini';
+    return 'muse';
   }
 
   function renderInstructions() {
@@ -429,8 +451,7 @@
     var head = document.createElement('div');
     head.className = 'instruction-head';
     var target = document.createElement('span');
-    var isPickle = item.source === 'pickle';
-    target.className = 'target-badge ' + (isPickle ? 'pickle' : 'muse');
+    target.className = 'target-badge ' + targetBadgeClass(item.source);
     target.textContent = targetLabel(item.source);
     var status = document.createElement('span');
     var done = item.status === 'done';
@@ -520,6 +541,14 @@
     var turnIndex = Number(item.turn_index) || 1;
     var agent = agentForSource(item.source);
     var badgeText = turnIndex + '/' + maxTurns;
+
+    if (item.kind === 'note') {
+      // 이미 답이 달린 코멘트(제미나이 의견 등): 답변 말풍선만 그린다
+      if (item.status === 'done' && item.reply) {
+        appendMessageRow(log, agent, String(item.reply), '', false);
+      }
+      return;
+    }
 
     if (maxTurns > 1 && turnIndex >= 2) {
       // 2턴 이후 중계문: 노란 말풍선 대신 가운데 한 줄 배지로 접기
@@ -613,9 +642,14 @@
     });
     var hint = $('chat-hint');
     var input = $('chat-input');
+    var geminiToggle = $('gemini-toggle');
+    if (geminiToggle) geminiToggle.hidden = !meeting;
     if (meeting) {
-      hint.textContent = '🤝 자동 회의 · 메타 뮤즈와 피클이 ' + state.chatTurns
-        + '턴 동안 번갈아 대화해요. 마지막 턴이 끝나면 멈춰요.';
+      hint.textContent = state.geminiJoin
+        ? '🤝 자동 회의 · 메타 뮤즈 → 피클 → 제미나이(무료) 순서로 ' + state.chatTurns
+          + '턴 대화해요. 마지막 턴이 끝나면 멈춰요.'
+        : '🤝 자동 회의 · 메타 뮤즈와 피클이 ' + state.chatTurns
+          + '턴 동안 번갈아 대화해요. 마지막 턴이 끝나면 멈춰요.';
       input.placeholder = state.chatTurns + '턴 회의 주제를 입력하세요';
     } else {
       hint.textContent = '💬 1회 질문 · 메타 뮤즈가 한 번 답해요.';
@@ -644,9 +678,13 @@
   function updateInstructionPlaceholder() {
     var input = $('instruction-input');
     if (!input) return;
-    input.placeholder = state.instructionTarget === 'pickle'
-      ? '피클에게 1회 질문을 입력하세요'
-      : '메타 뮤즈에게 1회 질문을 입력하세요';
+    if (state.instructionTarget === 'pickle') {
+      input.placeholder = '피클에게 1회 질문을 입력하세요';
+    } else if (state.instructionTarget === 'gemini') {
+      input.placeholder = '제미나이(무료)에게 1회 질문을 입력하세요';
+    } else {
+      input.placeholder = '메타 뮤즈에게 1회 질문을 입력하세요';
+    }
   }
 
   // ── 보내기 ─────────────────────────────────────────────────────
@@ -669,7 +707,9 @@
     state.busy.instruction = true;
     $('instruction-send').disabled = true;
     setInlineStatus(status, '전달하는 중…', '');
-    var source = state.instructionTarget === 'pickle' ? 'pickle' : 'web';
+    var source = state.instructionTarget === 'pickle'
+      ? 'pickle'
+      : (state.instructionTarget === 'gemini' ? 'gemini' : 'web');
     apiFetch('/api/muse-chat/send', {
       method: 'POST',
       body: { message: text, source: source, meeting_turns: 1 }
@@ -706,7 +746,8 @@
       body: {
         message: text,
         source: 'agent-room',
-        meeting_turns: meeting ? state.chatTurns : 1
+        meeting_turns: meeting ? state.chatTurns : 1,
+        gemini: meeting ? Boolean(state.geminiJoin) : false
       }
     }).then(function () {
       input.value = '';
@@ -756,7 +797,8 @@
     document.querySelectorAll('input[name="instruction-target"]').forEach(function (radio) {
       radio.addEventListener('change', function () {
         if (!radio.checked) return;
-        state.instructionTarget = radio.value === 'pickle' ? 'pickle' : 'muse';
+        state.instructionTarget =
+          radio.value === 'pickle' ? 'pickle' : (radio.value === 'gemini' ? 'gemini' : 'muse');
         updateInstructionPlaceholder();
       });
     });
@@ -772,6 +814,13 @@
         setChatTurns(Number(button.dataset.turns));
       });
     });
+
+    var joinBox = $('gemini-join');
+    if (joinBox) {
+      joinBox.addEventListener('change', function () {
+        setGeminiJoin(joinBox.checked);
+      });
+    }
 
     $('chat-tidy').addEventListener('click', tidyChat);
     $('chat-undo').addEventListener('click', undoTidy);
