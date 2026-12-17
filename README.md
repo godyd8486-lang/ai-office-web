@@ -1,6 +1,6 @@
 # AI 비서실 대시보드 (`ai-office-web`)
 
-메타 뮤즈(🎵)와 피클(🥒)이 같은 대화방에서 회의하는 AI 비서실의 정적 웹 대시보드입니다.
+메타 뮤즈(🎵), 피클(🥒), 제미나이(🎧, Google AI Studio 무료 티어)가 같은 대화방에서 회의하는 AI 비서실의 정적 웹 대시보드입니다.
 GitHub Pages(Public)에서 제공되며, 백엔드는 Private 저장소 `ai-office-relay` (Render)입니다.
 
 - 순수 HTML/CSS/JS (빌드 도구 없음)
@@ -12,7 +12,7 @@ GitHub Pages(Public)에서 제공되며, 백엔드는 Private 저장소 `ai-offi
 | 파일 | 설명 |
 | --- | --- |
 | `index.html` | 로그인 게이트 + 두 탭(비서실 지시 / 에이전트 채팅방) 마크업 |
-| `styles.css` | 모바일(390px) 우선 반응형 스타일, 3인 말풍선 색 구분 |
+| `styles.css` | 모바일(390px) 우선 반응형 스타일, 4인 말풍선 색 구분 |
 | `app.js` | 로그인·폴링·ack·말풍선 렌더링·회의 모드 UI |
 | `config.js` | 공개 설정 자리표시자 (`GOOGLE_CLIENT_ID`, `RELAY_URL`) |
 | `muse_relay.py` | 메타 뮤즈가 쓰는 릴레이 CLI (`signal`·`pending`·`reply`·`feed`) |
@@ -42,7 +42,8 @@ window.AI_OFFICE_CONFIG = {
 
 ### 탭 1 — 비서실 지시
 
-- 대상 선택(🎵 메타 뮤즈 = `source: "web"` / 🥒 피클 = `source: "pickle"`) → 1회 질문(`meeting_turns: 1`) 전송.
+- 대상 선택(🎵 메타 뮤즈 = `source: "web"` / 🥒 피클 = `source: "pickle"` / 🎧 제미나이 = `source: "gemini"`) → 1회 질문(`meeting_turns: 1`) 전송.
+  제미나이는 릴레이가 무료 Gemini API로 직접 답합니다.
 - 25초마다 피드를 폴링해 답변을 갱신합니다.
 - 화면에 표시된 항목은 즉시 `POST /api/muse-chat/ack`로 확인 처리합니다.
 
@@ -54,7 +55,8 @@ window.AI_OFFICE_CONFIG = {
   - 토글·턴 수 선택은 `sessionStorage`(`ai-office-chat-mode`, `ai-office-chat-turns`)에 저장.
   - 안내 문구와 입력창 placeholder가 선택한 턴 수에 맞춰 바뀝니다.
   - 회의는 첫 턴 `agent-room`(메타 뮤즈)으로 시작해 `pickle` ↔ `agent-room`을 번갈아 진행합니다(서버가 관리).
-- 말풍선 3인 구분
+  - `🎧 제미나이 참여`를 켜면 서버가 `participants: [agent-room, pickle, gemini]`로 순환합니다(무료 한도 초과 시 안내 문구로 그 턴만 마감).
+- 말풍선 4인 구분
   - **나**: 오른쪽, 노랑 `#FEE500` 말풍선 + 아바타/이름표
   - **피클**: 왼쪽, 민트 말풍선 + 아바타/이름표
   - **메타 뮤즈**: 왼쪽, 연보라 말풍선 + 아바타/이름표
